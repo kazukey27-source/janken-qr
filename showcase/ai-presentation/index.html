@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生成AI活用戦略 — インタラクティブ・プレゼン資料</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --slide-bg: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --accent: #0ea5e9;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --purple: #7c3aed;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: #e2e8f0;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    height: 52px;
+    background: rgba(15, 23, 42, 0.95);
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .back-btn {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 13px;
+    padding: 5px 10px;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    transition: 0.2s;
+  }
+  .back-btn:hover { color: #fff; border-color: var(--accent); }
+  .deck-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .tb-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .tb-btn:hover { border-color: var(--accent); color: #fff; }
+  .tb-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide-frame {
+    width: 100%;
+    max-width: 1060px;
+    aspect-ratio: 16 / 9;
+    max-height: 100%;
+    background: var(--slide-bg);
+    color: var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide {
+    display: none;
+    flex: 1;
+    padding: 44px 54px;
+    flex-direction: column;
+    justify-content: space-between;
+    animation: fadeSlide 0.28s ease;
+    overflow-y: auto;
+  }
+  .slide.active { display: flex; }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cover Slide */
+  .slide-cover {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0284c7 100%);
+    color: #fff;
+    justify-content: center !important;
+    position: relative;
+  }
+  .slide-cover::after {
+    content: "";
+    position: absolute;
+    right: -120px; top: -120px;
+    width: 460px; height: 460px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.28), transparent 70%);
+    pointer-events: none;
+  }
+  .cover-tag {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 22px;
+    width: fit-content;
+  }
+  .slide-cover h1 {
+    font-size: 46px;
+    line-height: 1.22;
+    font-weight: 800;
+    margin-bottom: 18px;
+    max-width: 780px;
+  }
+  .slide-cover p {
+    font-size: 18px;
+    color: #cbd5e1;
+    max-width: 640px;
+    line-height: 1.6;
+    margin-bottom: 36px;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 28px;
+    font-size: 13px;
+    color: #93c5fd;
+    border-top: 1px solid rgba(255,255,255,0.18);
+    padding-top: 18px;
+  }
+
+  /* Standard Slide Header & Footer */
+  .s-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+  }
+  .s-kicker {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .s-head h2 {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .s-foot {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #94a3b8;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 16px;
+  }
+
+  /* Grid & Cards */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .box-accent { border-top: 4px solid var(--primary); }
+  .box-emerald { border-top: 4px solid var(--emerald); }
+  .box-purple { border-top: 4px solid var(--purple); }
+  .kpi-num {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 6px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .box h3 { font-size: 17px; margin-bottom: 8px; color: var(--ink); }
+  .box p, .box li { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+  .box ul { padding-left: 18px; margin-top: 8px; }
+
+  /* Interactive Tabs (Slide 3) */
+  .tab-bar { display: flex; gap: 8px; margin-bottom: 18px; }
+  .tab-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .bar-row { margin: 14px 0; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .bar-track { height: 22px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* ROI Simulator (Slide 4) */
+  .sim-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: center; }
+  .slider-group { margin-bottom: 16px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .slider-head span:last-child { color: var(--primary); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .roi-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .roi-card {
+    background: var(--primary-soft);
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .roi-card small { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .roi-card strong { display: block; font-size: 24px; color: var(--primary); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Roadmap */
+  .phase-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+
+  /* Bottom Controls */
+  .bottombar {
+    height: 54px;
+    background: rgba(15, 23, 42, 0.95);
+    border-top: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: var(--accent); background: #26354f; }
+  .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .dots { display: flex; gap: 7px; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #334155; cursor: pointer; transition: 0.2s;
+  }
+  .dot.active { background: var(--accent); transform: scale(1.25); }
+
+  /* Notes Panel & Drawer */
+  .notes-panel {
+    position: fixed;
+    bottom: 64px; left: 50%; transform: translateX(-50%);
+    width: min(760px, 92vw);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cbd5e1;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    display: none;
+    z-index: 30;
+  }
+  .notes-panel.open { display: block; }
+  .notes-panel strong { color: var(--accent); display: block; margin-bottom: 4px; font-size: 12px; }
+
+  @media print {
+    body { background: #fff; height: auto; overflow: visible; }
+    .topbar, .bottombar, .notes-panel { display: none !important; }
+    .stage { padding: 0; display: block; }
+    .slide-frame { max-width: none; aspect-ratio: auto; box-shadow: none; border-radius: 0; }
+    .slide { display: flex !important; page-break-after: always; min-height: 95vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <a class="back-btn" href="../index.html">← ショーケース一覧</a>
+    <span class="deck-title">生成AI活用戦略 プレゼン資料 (インタラクティブ版)</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="tb-btn" id="btn-notes">発表者ノート</button>
+    <button class="tb-btn" id="btn-print">PDF保存 / 印刷</button>
+    <button class="tb-btn" id="btn-full">全画面</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="slide-frame" id="deck">
+
+    <!-- Slide 1: Cover -->
+    <section class="slide slide-cover active" data-note="【トーク例】これはパワーポイントではなく、AIが作成したWebプレゼン資料です。キーボードの左右キーでページ送りができ、後半には実際に数値を動かせるシミュレーターも入っています。">
+      <div>
+        <div class="cover-tag">AI TRANSFORMATION PROPOSAL 2026</div>
+        <h1>生成AI時代の<br>次世代ワークフロー変革</h1>
+        <p>定型業務をAIに委任し、人が「判断・創造・対話」に集中できる組織へ。<br>3ヶ月で成果を出す実践的導入ロードマップ。</p>
+        <div class="cover-meta">
+          <span>対象：全社・プロジェクト推進チーム</span>
+          <span>形式：インタラクティブ Web デッキ</span>
+          <span>操作：← / → キーでスライド移動</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 2: Executive Summary -->
+    <section class="slide" data-note="【トーク例】AI導入の目的は単なるコスト削減だけでなく、品質の底上げと意思決定の高速化にあります。3つの柱で効果を出します。">
+      <div>
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">01 / EXECUTIVE SUMMARY</div>
+            <h2>なぜ今、AIワークフロー変革なのか</h2>
+          </div>
+          <span style="font-size:13px; color:var(--muted);">導入効果の3本柱</span>
+        </div>
+        <div class="grid-3">
+          <div class="box box-accent">
+            <h3>1. 圧倒的なスピード</h3>
+            <div class="kpi-num">-62%</div>
+            <p>資料ドラフト作成・調査・コード実装の初動時間を平均6割以上短縮し、試行回数を3倍に引き上げます。</p>
+          </div>
+          <div class="box box-emerald">
+            <h3>2. 品質とナレッジの標準化</h3>
+            <div class="kpi-num">24/7</div>
+            <p>属人化していたレビュー観点や社内ノウハウをプロンプト・テンプレート化し、新人でも高品質なアウトプットを実現。</p>
+          </div>
+          <div class="box box-purple">
+            <h3>3. 高付加価値業務への集中</h3>
+            <div class="kpi-num">+40h</div>
+            <p>月間一人あたり約40時間の余力を創出し、顧客対話・企画立案・新規事業開発へリソースを再配分します。</p>
+          </div>
+        </div>
+      </div>
+      <div class="s-foot"><span>AI Transformation Proposal</span><span>2 / 7</span></div>
+    </section>
+
+    <!-- Slide 3: Interactive Before/After -->
+    <section class="slide" data-note="【トーク例】上のボタンをクリックすると、職種ごとの導入前後の工数変化をリアルタイムで切り替えて見せることができます。">
+      <div>
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">02 / WORKFLOW IMPACT</div>
+            <h2>業務領域別 Before / After 比較（クリックで切替）</h2>
+          </div>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="plan">企画・資料作成</button>
+          <button class="tab-btn" data-tab="dev">開発・プロトタイピング</button>
+          <button class="tab-btn" data-tab="ops">議事録・カスタマー対応</button>
+        </div>
+        <div class="grid-2">
+          <div class="box">
+            <h3 id="tab-title">企画書・提案資料の作成プロセス</h3>
+            <p id="tab-desc" style="margin-bottom:14px;">市場調査から構成案、図解・インタラクティブ試作品の作成までをAIと協働。</p>
+            <div class="bar-row">
+              <div class="bar-label"><span>従来（人手のみ）</span><span id="bar-before-txt">8.0 時間</span></div>
+              <div class="bar-track"><div class="bar-fill" id="bar-before" style="width:90%; background:#94a3b8;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label"><span>AI協働ワークフロー</span><span id="bar-after-txt" style="color:var(--primary)">2.5 時間</span></div>
+              <div class="bar-track"><div class="bar-fill" id="bar-after" style="width:28%; background:linear-gradient(90deg, #2563eb, #0ea5e9);"></div></div>
+            </div>
+          </div>
+          <div class="box box-emerald">
+            <h3>具体的な変化ポイント</h3>
+            <ul id="tab-bullets">
+              <li><b>ゼロからの白紙恐怖を解消：</b>30秒で3パターンの構成案を比較検討</li>
+              <li><b>試作品の即座な可視化：</b>文章だけでなく動くHTMLデモをその場で生成</li>
+              <li><b>レビュー精度の向上：</b>想定Q&Aや反論ポイントを事前にAIが網羅チェック</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="s-foot"><span>AI Transformation Proposal</span><span>3 / 7</span></div>
+    </section>
+
+    <!-- Slide 4: Live ROI Simulator -->
+    <section class="slide" data-note="【トーク例】ここが一番の見せ場です！相手の会社の人数や時給に合わせてスライダーを動かすと、年間削減額がその場で計算されます。">
+      <div>
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">03 / INTERACTIVE ROI SIMULATOR</div>
+            <h2>導入効果シミュレーター（リアルタイム試算）</h2>
+          </div>
+        </div>
+        <div class="sim-layout">
+          <div class="box">
+            <div class="slider-group">
+              <div class="slider-head"><span>導入対象人数</span><span id="val-users">30 名</span></div>
+              <input type="range" id="in-users" min="5" max="200" step="5" value="30">
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>1人あたり1日の削減時間</span><span id="val-hours">1.2 時間</span></div>
+              <input type="range" id="in-hours" min="0.2" max="3.0" step="0.1" value="1.2">
+            </div>
+            <div class="slider-group" style="margin-bottom:0;">
+              <div class="slider-head"><span>平均人件費単価（時給換算）</span><span id="val-rate">4,000 円</span></div>
+              <input type="range" id="in-rate" min="2000" max="10000" step="500" value="4000">
+            </div>
+            <p style="font-size:11px; color:var(--muted); margin-top:12px;">※年間稼働240日、AIツール月額コスト 3,500円/人 として自動算出</p>
+          </div>
+
+          <div>
+            <div class="roi-cards">
+              <div class="roi-card">
+                <small>年間削減工数</small>
+                <strong id="out-hours">8,640 時間</strong>
+              </div>
+              <div class="roi-card" style="background:#ecfdf5; border-color:#a7f3d0;">
+                <small>年間コスト換算効果（純増）</small>
+                <strong id="out-savings" style="color:var(--emerald)">3,330 万円</strong>
+              </div>
+              <div class="roi-card">
+                <small>投資対効果 (ROI)</small>
+                <strong id="out-roi">2,643 %</strong>
+              </div>
+              <div class="roi-card" style="background:#fffbeb; border-color:#fde68a;">
+                <small>投資回収期間</small>
+                <strong id="out-payback" style="color:var(--amber)">0.4 ヶ月</strong>
+              </div>
+            </div>
+            <div class="box" style="padding:12px 16px;">
+              <div style="font-size:12px; font-weight:700; margin-bottom:6px; color:var(--muted);">年間コスト vs 削減価値（単位：万円）</div>
+              <svg id="roi-svg" viewBox="0 0 400 95" width="100%" height="95"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="s-foot"><span>AI Transformation Proposal</span><span>4 / 7</span></div>
+    </section>
+
+    <!-- Slide 5: Roadmap -->
+    <section class="slide" data-note="【トーク例】最初から全社導入すると失敗しやすいので、まずは少数精鋭のパイロットチームで成功事例を作ってから横展開します。">
+      <div>
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">04 / IMPLEMENTATION ROADMAP</div>
+            <h2>3ヶ月間の段階的導入ロードマップ</h2>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="box">
+            <span class="phase-badge" style="background:var(--primary)">MONTH 1 : 基盤・実験</span>
+            <h3>パイロット導入とルール整備</h3>
+            <ul>
+              <li>推進メンバー5〜10名を選定</li>
+              <li>利用ガイドライン・機密ルール策定</li>
+              <li>日常業務でのプロンプト集を10本作成</li>
+              <li>週次でのベストプラクティス共有会</li>
+            </ul>
+          </div>
+          <div class="box">
+            <span class="phase-badge" style="background:var(--purple)">MONTH 2 : 標準化・拡張</span>
+            <h3>部署展開とテンプレート化</h3>
+            <ul>
+              <li>成功事例をマニュアル化し対象拡大</li>
+              <li>定型業務（議事録・要約・コード補助）を定着</li>
+              <li>効果測定アンケート＆削減時間の可視化</li>
+              <li>部門ごとの「AIチャンピオン」を任命</li>
+            </ul>
+          </div>
+          <div class="box">
+            <span class="phase-badge" style="background:var(--emerald)">MONTH 3 : 自走・自動化</span>
+            <h3>全社定着とワークフロー統合</h3>
+            <ul>
+              <li>社内ツール・チャットとの連携検討</li>
+              <li>新規施策・サービス企画への本格活用</li>
+              <li>第1四半期 ROI レポートを経営層へ報告</li>
+              <li>次期フェーズ（自律エージェント活用）へ</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="s-foot"><span>AI Transformation Proposal</span><span>5 / 7</span></div>
+    </section>
+
+    <!-- Slide 6: Governance -->
+    <section class="slide" data-note="【トーク例】『AIは情報漏洩や誤情報が怖い』という懸念に対しては、技術的対策と人間の最終確認ルールでしっかり守れることを説明します。">
+      <div>
+        <div class="s-head">
+          <div>
+            <div class="s-kicker">05 / SECURITY & GOVERNANCE</div>
+            <h2>安全に活用するための3つのガードレール</h2>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="box box-accent">
+            <h3>データ保護・プライバシー徹底</h3>
+            <ul>
+              <li>学習オプトアウト済みの法人向け環境のみ使用</li>
+              <li>個人情報・顧客機密はマスキング後に投入する運用</li>
+              <li>利用ログ・アクセス権限の一元管理</li>
+            </ul>
+          </div>
+          <div class="box box-emerald">
+            <h3>Human-in-the-Loop（人間が最終責任）</h3>
+            <ul>
+              <li>AIの出力は「優秀な下書き」と位置づけ、必ず人が確認</li>
+              <li>数値・法務・対外発信物はダブルチェック必須</li>
+              <li>ハルシネーション検知のチェックリストを整備</li>
+            </ul>
+          </div>
+        </div>
+        <div class="box" style="margin-top:16px; background:#eff6ff; border-color:#bfdbfe;">
+          <h3 style="color:var(--primary)">基本方針：「禁止」ではなく「安全な使い方の標準化」</h3>
+          <p>全面禁止にするとシャドーAI（私的利用）のリスクが高まります。安全な公式環境と明確なルールを用意することが最大のリスク対策です。</p>
+        </div>
+      </div>
+      <div class="s-foot"><span>AI Transformation Proposal</span><span>6 / 7</span></div>
+    </section>
+
+    <!-- Slide 7: Closing -->
+    <section class="slide slide-cover" style="background:linear-gradient(135deg, #0f172a 0%, #065f46 100%);" data-note="【トーク例】最後にネクストアクションを明確にして締めくくります。このように、HTMLだけでここまで見栄えの良いインタラクティブ資料が作れます！">
+      <div>
+        <div class="cover-tag">NEXT ACTION</div>
+        <h1>まずは「小さな成功」を<br>今週から始めましょう</h1>
+        <p>1. パイロット対象業務を3つ選定する<br>2. 2週間のトライアル期間で実測データを取得する<br>3. 成果をもとに全社展開を判断する</p>
+        <div class="cover-meta">
+          <span>ご清聴ありがとうございました</span>
+          <span>※この資料自体も生成AIによりHTML単一ファイルで作成されています</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="notes-panel" id="notes-panel">
+  <strong>発表者ノート（Speaker Notes）</strong>
+  <div id="notes-text"></div>
+</div>
+
+<div class="bottombar">
+  <button class="nav-btn" id="btn-prev">← 前へ</button>
+  <div class="dots" id="dots"></div>
+  <span id="page-num" style="font-size:13px; color:#94a3b8; font-variant-numeric:tabular-nums; min-width:48px; text-align:center;">1 / 7</span>
+  <button class="nav-btn" id="btn-next">次へ →</button>
+</div>
+
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  const pageNum = document.getElementById('page-num');
+  const notesPanel = document.getElementById('notes-panel');
+  const notesText = document.getElementById('notes-text');
+  let cur = 0;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsWrap.appendChild(d);
+  });
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= slides.length) return;
+    slides[cur].classList.remove('active');
+    dotsWrap.children[cur].classList.remove('active');
+    cur = idx;
+    slides[cur].classList.add('active');
+    dotsWrap.children[cur].classList.add('active');
+    pageNum.textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('btn-prev').disabled = cur === 0;
+    document.getElementById('btn-next').disabled = cur === slides.length - 1;
+    notesText.textContent = slides[cur].dataset.note || '';
+  }
+
+  document.getElementById('btn-prev').onclick = () => goTo(cur - 1);
+  document.getElementById('btn-next').onclick = () => goTo(cur + 1);
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(cur + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(cur - 1); }
+  });
+
+  document.getElementById('btn-notes').onclick = (e) => {
+    notesPanel.classList.toggle('open');
+    e.target.classList.toggle('active');
+  };
+  document.getElementById('btn-print').onclick = () => window.print();
+  document.getElementById('btn-full').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+
+  // Slide 3 Tabs
+  const tabData = {
+    plan: {
+      title: '企画書・提案資料の作成プロセス',
+      desc: '市場調査から構成案、図解・インタラクティブ試作品の作成までをAIと協働。',
+      beforeTxt: '8.0 時間', beforeW: 90,
+      afterTxt: '2.5 時間 (-69%)', afterW: 28,
+      bullets: [
+        '<b>ゼロからの白紙恐怖を解消：</b>30秒で3パターンの構成案を比較検討',
+        '<b>試作品の即座な可視化：</b>文章だけでなく動くHTMLデモをその場で生成',
+        '<b>レビュー精度の向上：</b>想定Q&Aや反論ポイントを事前にAIが網羅チェック'
+      ]
+    },
+    dev: {
+      title: 'Webアプリ・業務ツールのプロトタイピング',
+      desc: '仕様の言語化からUI実装・テスト・リファクタリングまでを一気通貫で支援。',
+      beforeTxt: '24.0 時間', beforeW: 95,
+      afterTxt: '4.5 時間 (-81%)', afterW: 19,
+      bullets: [
+        '<b>爆速モックアップ：</b>会議中にアイデアを動く画面として共有可能に',
+        '<b>ボイラープレート削減：</b>定型コードや単体テストをAIが自動生成',
+        '<b>バグ調査の高速化：</b>エラーログから原因候補と修正パッチを即提示'
+      ]
+    },
+    ops: {
+      title: '議事録・調査レポート・問い合わせ対応',
+      desc: '大量のテキスト情報の構造化と、回答ドラフトの即時生成。',
+      beforeTxt: '5.0 時間', beforeW: 80,
+      afterTxt: '1.0 時間 (-80%)', afterW: 16,
+      bullets: [
+        '<b>会議終了1分で共有：</b>決定事項・ToDo・担当者を表形式で自動整理',
+        '<b>社内ナレッジ検索：</b>過去資料を横断し根拠付きの回答案を作成',
+        '<b>多言語対応も瞬時に：</b>海外ドキュメントの要約と返信文を自然翻訳'
+      ]
+    }
+  };
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const d = tabData[btn.dataset.tab];
+      document.getElementById('tab-title').textContent = d.title;
+      document.getElementById('tab-desc').textContent = d.desc;
+      document.getElementById('bar-before-txt').textContent = d.beforeTxt;
+      document.getElementById('bar-before').style.width = d.beforeW + '%';
+      document.getElementById('bar-after-txt').textContent = d.afterTxt;
+      document.getElementById('bar-after').style.width = d.afterW + '%';
+      document.getElementById('tab-bullets').innerHTML = d.bullets.map(x => `<li>${x}</li>`).join('');
+    };
+  });
+
+  // Slide 4 ROI Simulator
+  const inUsers = document.getElementById('in-users');
+  const inHours = document.getElementById('in-hours');
+  const inRate = document.getElementById('in-rate');
+  function updateROI() {
+    const users = Number(inUsers.value);
+    const hours = Number(inHours.value);
+    const rate = Number(inRate.value);
+    document.getElementById('val-users').textContent = `${users} 名`;
+    document.getElementById('val-hours').textContent = `${hours.toFixed(1)} 時間`;
+    document.getElementById('val-rate').textContent = `${rate.toLocaleString()} 円`;
+
+    const annualHours = Math.round(users * hours * 240);
+    const grossYen = annualHours * rate;
+    const toolCostYen = users * 3500 * 12;
+    const netYen = grossYen - toolCostYen;
+    const roi = Math.round((netYen / toolCostYen) * 100);
+    const payback = Math.max(0.1, (toolCostYen / (grossYen / 12))).toFixed(1);
+
+    document.getElementById('out-hours').textContent = `${annualHours.toLocaleString()} 時間`;
+    document.getElementById('out-savings').textContent = `${Math.round(netYen / 10000).toLocaleString()} 万円`;
+    document.getElementById('out-roi').textContent = `${roi.toLocaleString()} %`;
+    document.getElementById('out-payback').textContent = `${payback} ヶ月`;
+
+    const costMan = Math.round(toolCostYen / 10000);
+    const grossMan = Math.round(grossYen / 10000);
+    const maxVal = Math.max(100, grossMan);
+    const wCost = Math.max(8, (costMan / maxVal) * 260);
+    const wGross = Math.max(14, (grossMan / maxVal) * 260);
+    document.getElementById('roi-svg').innerHTML = `
+      <text x="0" y="24" font-size="12" font-weight="700" fill="#475569">ツール年間費用</text>
+      <rect x="110" y="10" width="${wCost}" height="20" rx="5" fill="#94a3b8"/>
+      <text x="${116 + wCost}" y="25" font-size="12" font-weight="700" fill="#475569">${costMan.toLocaleString()}万円</text>
+
+      <text x="0" y="68" font-size="12" font-weight="700" fill="#0f172a">年間削減価値</text>
+      <rect x="110" y="54" width="${wGross}" height="24" rx="5" fill="#10b981"/>
+      <text x="${116 + wGross}" y="71" font-size="13" font-weight="800" fill="#059669">${grossMan.toLocaleString()}万円</text>
+    `;
+  }
+  [inUsers, inHours, inRate].forEach(el => el.addEventListener('input', updateROI));
+  updateROI();
+  goTo(0);
+})();
+</script>
+</body>
+</html>

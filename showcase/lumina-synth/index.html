@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMINA SYNTH — 音と光のジェネラティブ・アート</title>
+<style>
+  :root {
+    --glass: rgba(10, 15, 30, 0.72);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #03050c;
+    color: var(--text);
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .hud-top {
+    position: fixed;
+    top: 16px; left: 16px; right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    padding: 8px 14px;
+    border-radius: 999px;
+  }
+  .back-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    padding-right: 10px;
+    border-right: 1px solid var(--border);
+    transition: 0.2s;
+  }
+  .back-link:hover { color: #fff; }
+  .brand-name {
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    font-size: 14px;
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--glass);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 10px 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 95vw;
+    z-index: 10;
+  }
+  button, select {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  select option { background: #0f172a; color: #f1f5f9; }
+  button:hover, select:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
+  button.active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(192, 132, 252, 0.35));
+    border-color: #7dd3fc;
+    color: #fff;
+  }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+
+  .hint {
+    position: fixed;
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.6s;
+    z-index: 5;
+  }
+  .hint.fade { opacity: 0; }
+  .hint h1 {
+    font-size: clamp(26px, 4vw, 44px);
+    font-weight: 300;
+    letter-spacing: 6px;
+    margin-bottom: 10px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .hint p { color: var(--muted); font-size: 14px; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<canvas id="art"></canvas>
+
+<div class="hud-top">
+  <div class="pill-bar">
+    <a class="back-link" href="../index.html">← ショーケース一覧</a>
+    <span class="brand-name">LUMINA SYNTH</span>
+  </div>
+  <div class="pill-bar" style="font-size:12px; color:var(--muted);">
+    <span id="note-readout">音階待機中 — 画面をクリック/ドラッグ</span>
+  </div>
+</div>
+
+<div class="hint" id="hint">
+  <h1>LUMINA SYNTH</h1>
+  <p>画面をクリックまたはドラッグすると、柔らかい和音と光の模様が生まれます。<br>「作業BGM再生」を押すと、Lo-Fi・アンビエント・雨音ピアノなどの心地よいBGMが自動生成されます。</p>
+</div>
+
+<div class="hud-bottom">
+  <button id="mode-aurora" class="active">オーロラ波紋</button>
+  <button id="mode-kaleido">万華鏡 8面対称</button>
+  <button id="mode-constellation">星座共鳴</button>
+  <div class="sep"></div>
+  <select id="bgm-style" title="作業BGMスタイル">
+    <option value="lofi">BGM: Lo-Fi チル</option>
+    <option value="jazz">BGM: スムースジャズ</option>
+    <option value="celtic">BGM: ケルト音楽風</option>
+    <option value="ambient">BGM: 集中アンビエント</option>
+    <option value="rain">BGM: 雨音とソフトピアノ</option>
+  </select>
+  <select id="scale-select" title="音階スケール">
+    <option value="penta">音階: 癒しのペンタトニック</option>
+    <option value="japanese">音階: 和風・都節</option>
+    <option value="lydian">音階: 宇宙・リディアン</option>
+    <option value="cyber">音階: サイバー・マイナー</option>
+  </select>
+  <select id="palette-select" title="カラーテーマ">
+    <option value="aurora">色彩: オーロラ</option>
+    <option value="sakura">色彩: 桜と夜空</option>
+    <option value="solar">色彩: 太陽フレア</option>
+    <option value="ocean">色彩: 深海バイオルミ</option>
+  </select>
+  <div class="sep"></div>
+  <button id="btn-auto">▶ 作業BGM: OFF</button>
+  <button id="btn-mute">🔊 音: ON</button>
+  <button id="btn-clear">画面クリア</button>
+  <button id="btn-save">🖼 画像保存</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('art');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    ctx.fillStyle = '#03050c';
+    ctx.fillRect(0, 0, W, H);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- Scales & Palettes ---
+  const SCALES = {
+    penta:    { name: 'ペンタトニック', notes: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50] },
+    japanese: { name: '和風・都節',     notes: [261.63, 277.18, 349.23, 392.00, 415.30, 523.25, 554.37, 698.46, 783.99, 830.61, 1046.50] },
+    lydian:   { name: 'リディアン',     notes: [261.63, 293.66, 329.63, 369.99, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25, 739.99] },
+    cyber:    { name: 'サイバー短調',   notes: [220.00, 261.63, 293.66, 311.13, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99] }
+  };
+  const PALETTES = {
+    aurora: ['#38bdf8', '#2dd4bf', '#818cf8', '#c084fc'],
+    sakura: ['#f472b6', '#fb7185', '#fbcfe8', '#a78bfa'],
+    solar:  ['#fbbf24', '#fb923c', '#f43f5e', '#fde047'],
+    ocean:  ['#06b6d4', '#3b82f6', '#34d399', '#67e8f9']
+  };
+
+  let mode = 'aurora';
+  let bgmStyle = 'lofi';
+  let scaleKey = 'penta';
+  let paletteKey = 'aurora';
+  let autoPlay = false;
+  let muted = false;
+  let pointerDown = false;
+  let lastX = 0, lastY = 0, lastNoteTime = 0;
+
+  // --- Warm Studio Web Audio Engine (Reverb + Lowpass + Lo-Fi / Ambient / Rain) ---
+  let ac = null, master = null, warmFilter = null, delayNode = null, reverbNode = null;
+  let rainGain = null, noiseBuffer = null;
+
+  function createNoiseBuffer(ctx, seconds = 3) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // Pink-ish / brown-ish soft noise
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.0990460;
+      b1 = 0.96300 * b1 + white * 0.2965164;
+      b2 = 0.57000 * b2 + white * 1.0526913;
+      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.12;
+    }
+    return buf;
+  }
+
+  function createImpulseResponse(ctx, seconds = 2.6, decay = 2.8) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
+
+  function updateRainLevel() {
+    if (!rainGain || !ac) return;
+    const active = autoPlay && !muted && bgmStyle === 'rain';
+    rainGain.gain.setTargetAtTime(active ? 0.18 : 0.0, ac.currentTime, 0.35);
+  }
+
+  function initAudio() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 4;
+
+      warmFilter = ac.createBiquadFilter();
+      warmFilter.type = 'lowpass';
+      warmFilter.frequency.value = 2100;
+      warmFilter.Q.value = 0.5;
+
+      master = ac.createGain();
+      master.gain.value = muted ? 0 : 0.65;
+
+      reverbNode = ac.createConvolver();
+      reverbNode.buffer = createImpulseResponse(ac, 2.8, 3.0);
+      const reverbGain = ac.createGain();
+      reverbGain.gain.value = 0.42;
+
+      delayNode = ac.createDelay(1.0);
+      delayNode.delayTime.value = 0.38;
+      const fb = ac.createGain();
+      fb.gain.value = 0.28;
+      const delayFilter = ac.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 1250;
+
+      delayNode.connect(fb);
+      fb.connect(delayFilter);
+      delayFilter.connect(delayNode);
+      delayNode.connect(warmFilter);
+
+      reverbNode.connect(reverbGain);
+      reverbGain.connect(warmFilter);
+
+      warmFilter.connect(master);
+      master.connect(comp);
+      comp.connect(ac.destination);
+
+      // Gentle ambient rain generator
+      noiseBuffer = createNoiseBuffer(ac, 4);
+      const rainSrc = ac.createBufferSource();
+      rainSrc.buffer = noiseBuffer;
+      rainSrc.loop = true;
+      const rainLP = ac.createBiquadFilter();
+      rainLP.type = 'lowpass';
+      rainLP.frequency.value = 950;
+      const rainHP = ac.createBiquadFilter();
+      rainHP.type = 'highpass';
+      rainHP.frequency.value = 160;
+      rainGain = ac.createGain();
+      rainGain.gain.value = 0;
+      rainSrc.connect(rainLP);
+      rainLP.connect(rainHP);
+      rainHP.connect(rainGain);
+      rainGain.connect(master);
+      rainSrc.start();
+    }
+    if (ac && ac.state === 'suspended') ac.resume();
+    updateRainLevel();
+  }
+
+  // Soft Felt-Piano / Rhodes key sound (warm, zero harsh alert attack)
+  function playFeltKey(freq, vol = 0.14, dur = 1.8, useDelay = true) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const osc1 = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const keyLP = ac.createBiquadFilter();
+    const g = ac.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 1.0015, now);
+
+    keyLP.type = 'lowpass';
+    keyLP.frequency.setValueAtTime(Math.min(1800, freq * 2.8), now);
+    keyLP.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 1.1), now + dur * 0.8);
+
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.045);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+
+    const osc2Gain = ac.createGain();
+    osc2Gain.gain.value = 0.25;
+
+    osc1.connect(keyLP);
+    osc2.connect(osc2Gain);
+    osc2Gain.connect(keyLP);
+    keyLP.connect(g);
+
+    g.connect(warmFilter);
+    g.connect(reverbNode);
+    if (useDelay) g.connect(delayNode);
+
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
+  }
+
+  // Warm lush synth pad for chords
+  function playWarmPad(freqs, dur = 3.8, vol = 0.045) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const padLP = ac.createBiquadFilter();
+    padLP.type = 'lowpass';
+    padLP.frequency.setValueAtTime(620, now);
+    padLP.frequency.linearRampToValueAtTime(980, now + dur * 0.45);
+    padLP.frequency.linearRampToValueAtTime(520, now + dur);
+
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.9);
+    g.gain.setValueAtTime(vol * 0.85, now + dur - 1.1);
+    g.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+    padLP.connect(g);
+    g.connect(warmFilter);
+    g.connect(reverbNode);
+
+    freqs.forEach(f => {
+      [-4, 4].forEach(detune => {
+        const osc = ac.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now);
+        osc.detune.setValueAtTime(detune, now);
+        osc.connect(padLP);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
+      });
+    });
+  }
+
+  // Soft Lo-Fi Percussion
+  function playLoFiKick() {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(105, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.24, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(g);
+    g.connect(warmFilter);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  function playLoFiBrush(isHat = false) {
+    if (muted || !ac || ac.state !== 'running' || !noiseBuffer) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = isHat ? 4200 : 1450;
+    bp.Q.value = isHat ? 1.8 : 0.9;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(isHat ? 0.032 : 0.065, now);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + (isHat ? 0.07 : 0.16));
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(warmFilter);
+    if (!isHat) g.connect(reverbNode);
+    src.start(now, Math.random() * 1.5, 0.2);
+  }
+
+  // Smooth Jazz Hi-Hat / Ride Cymbal ('closed' | 'open' | 'ride')
+  function playJazzHiHat(kind = 'closed') {
+    if (muted || !ac || ac.state !== 'running' || !noiseBuffer) return;
+    const now = ac.currentTime;
+    const dur = kind === 'closed' ? 0.065 : kind === 'open' ? 0.26 : 0.42;
+    const peak = kind === 'closed' ? 0.055 : kind === 'open' ? 0.048 : 0.042;
+
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer;
+    const hp = ac.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = kind === 'ride' ? 5800 : 7200;
+
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = kind === 'ride' ? 8400 : 9600;
+    bp.Q.value = 0.85;
+
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0005, now);
+    g.gain.linearRampToValueAtTime(peak, now + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0004, now + dur);
+
+    src.connect(hp);
+    hp.connect(bp);
+    bp.connect(g);
+
+    // Subtle metallic shimmer partials
+    [325, 488, 712].forEach(f => {
+      const mOsc = ac.createOscillator();
+      const mg = ac.createGain();
+      mOsc.type = 'triangle';
+      mOsc.frequency.setValueAtTime(f, now);
+      mg.gain.setValueAtTime(0.003, now);
+      mg.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.7);
+      mOsc.connect(mg);
+      mg.connect(bp);
+      mOsc.start(now);
+      mOsc.stop(now + dur);
+    });
+
+    g.connect(master);
+    if (kind !== 'closed') g.connect(reverbNode);
+    src.start(now, Math.random() * 1.5, dur + 0.05);
+  }
+
+  // Smooth Jazz Upright / Walking Bass
+  function playUprightBass(freq, dur = 0.48, vol = 0.19) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const osc1 = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const lp = ac.createBiquadFilter();
+    const g = ac.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq, now);
+
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(420, now);
+    lp.frequency.exponentialRampToValueAtTime(180, now + dur);
+
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    const o2g = ac.createGain();
+    o2g.gain.value = 0.35;
+    osc1.connect(lp);
+    osc2.connect(o2g);
+    o2g.connect(lp);
+    lp.connect(g);
+    g.connect(master);
+
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + dur + 0.04); osc2.stop(now + dur + 0.04);
+  }
+
+  // Celtic Harp (bright-warm plucked strings)
+  function playCelticHarp(freq, dur = 1.5, vol = 0.095) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const osc1 = ac.createOscillator();
+    const osc2 = ac.createOscillator();
+    const lp = ac.createBiquadFilter();
+    const g = ac.createGain();
+
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(2800, freq * 4.5), now);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(450, freq * 1.3), now + dur * 0.7);
+
+    g.gain.setValueAtTime(0.0005, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+
+    const o2g = ac.createGain();
+    o2g.gain.value = 0.22;
+    osc1.connect(lp);
+    osc2.connect(o2g);
+    o2g.connect(lp);
+    lp.connect(g);
+    g.connect(warmFilter);
+    g.connect(reverbNode);
+    g.connect(delayNode);
+
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
+  }
+
+  // Celtic Tin Whistle / Irish Flute with gentle vibrato & breath
+  function playWhistle(freq, dur = 0.75, vol = 0.075) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const vib = ac.createOscillator();
+    const vibGain = ac.createGain();
+    const g = ac.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * 0.985, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.05);
+
+    vib.type = 'sine';
+    vib.frequency.setValueAtTime(5.4, now);
+    vibGain.gain.setValueAtTime(0, now);
+    vibGain.gain.linearRampToValueAtTime(freq * 0.008, now + 0.18);
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+
+    g.gain.setValueAtTime(0.0005, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.07);
+    g.gain.setValueAtTime(vol * 0.88, now + Math.max(0.09, dur - 0.14));
+    g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+
+    osc.connect(g);
+    g.connect(warmFilter);
+    g.connect(reverbNode);
+
+    // Gentle breath air
+    if (noiseBuffer) {
+      const air = ac.createBufferSource();
+      air.buffer = noiseBuffer;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = Math.min(3200, freq * 2.2);
+      bp.Q.value = 3.0;
+      const ag = ac.createGain();
+      ag.gain.setValueAtTime(0.0005, now);
+      ag.gain.linearRampToValueAtTime(0.015, now + 0.06);
+      ag.gain.exponentialRampToValueAtTime(0.0003, now + dur);
+      air.connect(bp);
+      bp.connect(ag);
+      ag.connect(reverbNode);
+      air.start(now, Math.random() * 1.5, dur + 0.04);
+    }
+
+    osc.start(now); vib.start(now);
+    osc.stop(now + dur + 0.05); vib.stop(now + dur + 0.05);
+  }
+
+  // Celtic Bodhran Frame Drum
+  function playBodhran(accent = true) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(accent ? 108 : 88, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(accent ? 0.17 : 0.1, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(g);
+    g.connect(warmFilter);
+    g.connect(reverbNode);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  function playNoteByY(y, vol = 0.12, dur = 1.6) {
+    if (muted || !ac || ac.state !== 'running') return;
+    const notes = SCALES[scaleKey].notes;
+    const norm = 1 - Math.min(1, Math.max(0, y / H));
+    const idx = Math.min(notes.length - 1, Math.floor(norm * notes.length));
+    const freq = notes[idx];
+    playFeltKey(freq, vol, dur, true);
+    document.getElementById('note-readout').textContent = `${SCALES[scaleKey].name} ♪ ${Math.round(freq)} Hz`;
+  }
+
+  // --- Visual Entities ---
+  const particles = [];
+  const ripples = [];
+  const nodes = [];
+
+  function pickColor() {
+    const pal = PALETTES[paletteKey];
+    return pal[Math.floor(Math.random() * pal.length)];
+  }
+
+  function spawnAt(x, y, withSound = true, soundVol = 0.11) {
+    document.getElementById('hint').classList.add('fade');
+    const now = performance.now();
+    if (withSound && now - lastNoteTime > 120) {
+      initAudio();
+      playNoteByY(y, soundVol, 1.7);
+      lastNoteTime = now;
+    }
+
+    const col = pickColor();
+    if (mode === 'aurora') {
+      ripples.push({ x, y, r: 6, maxR: 110 + Math.random() * 80, color: col, alpha: 0.78 });
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 0.5 + Math.random() * 2.2;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 1, decay: 0.011 + Math.random() * 0.014,
+          size: 2 + Math.random() * 3, color: col
+        });
+      }
+    } else if (mode === 'kaleido') {
+      const cx = W / 2, cy = H / 2;
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+      const baseAngle = Math.atan2(dy, dx);
+      const slices = 8;
+      for (let s = 0; s < slices; s++) {
+        const a = baseAngle + (s * Math.PI * 2) / slices;
+        const px = cx + Math.cos(a) * dist;
+        const py = cy + Math.sin(a) * dist;
+        particles.push({
+          x: px, y: py,
+          vx: Math.cos(a) * 0.65, vy: Math.sin(a) * 0.65,
+          life: 1, decay: 0.009, size: 3.4, color: col
+        });
+      }
+    } else if (mode === 'constellation') {
+      if (nodes.length > 42) nodes.shift();
+      nodes.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: (Math.random() - 0.5) * 0.9,
+        r: 4 + Math.random() * 3,
+        color: col,
+        pulse: 1
+      });
+    }
+  }
+
+  // --- Pointer Events ---
+  canvas.addEventListener('pointerdown', e => {
+    pointerDown = true;
+    lastX = e.clientX; lastY = e.clientY;
+    spawnAt(e.clientX, e.clientY, true, 0.13);
+  });
+  window.addEventListener('pointerup', () => pointerDown = false);
+  canvas.addEventListener('pointermove', e => {
+    if (!pointerDown) return;
+    if (Math.hypot(e.clientX - lastX, e.clientY - lastY) > 14) {
+      spawnAt(e.clientX, e.clientY, true, 0.09);
+      lastX = e.clientX; lastY = e.clientY;
+    }
+  });
+
+  // --- Musical Work-BGM Sequencer ---
+  const PROGRESSIONS = {
+    penta: [
+      { name: 'Fmaj7', chord: [174.61, 220.00, 261.63, 329.63] },
+      { name: 'Em7',   chord: [164.81, 196.00, 246.94, 293.66] },
+      { name: 'Dm7',   chord: [146.83, 174.61, 220.00, 261.63] },
+      { name: 'Cmaj7', chord: [130.81, 164.81, 196.00, 246.94] }
+    ],
+    japanese: [
+      { name: 'Cm7(♭9)', chord: [130.81, 196.00, 261.63, 277.18] },
+      { name: 'Fm6',     chord: [174.61, 207.65, 261.63, 349.23] },
+      { name: 'G7sus4',  chord: [196.00, 261.63, 293.66, 349.23] },
+      { name: 'Cm(add9)',chord: [130.81, 196.00, 277.18, 392.00] }
+    ],
+    lydian: [
+      { name: 'Cmaj7(#11)', chord: [130.81, 196.00, 246.94, 369.99] },
+      { name: 'D/C',        chord: [130.81, 220.00, 293.66, 369.99] },
+      { name: 'Bm7',        chord: [123.47, 185.00, 246.94, 293.66] },
+      { name: 'Em9',        chord: [164.81, 246.94, 293.66, 369.99] }
+    ],
+    cyber: [
+      { name: 'Am9',   chord: [110.00, 164.81, 246.94, 261.63] },
+      { name: 'Fmaj7', chord: [174.61, 220.00, 261.63, 329.63] },
+      { name: 'Dm9',   chord: [146.83, 220.00, 261.63, 329.63] },
+      { name: 'Em7',   chord: [164.81, 196.00, 246.94, 293.66] }
+    ]
+  };
+
+  const JAZZ_PROG = [
+    { name: 'Dm9',     chord: [174.61, 261.63, 329.63, 392.00], bass: [73.42, 87.31, 110.00, 123.47] },
+    { name: 'G13',     chord: [164.81, 220.00, 293.66, 349.23], bass: [98.00, 123.47, 146.83, 130.81] },
+    { name: 'Cmaj9',   chord: [164.81, 246.94, 293.66, 392.00], bass: [65.41, 82.41, 98.00, 110.00] },
+    { name: 'A7(♭9)', chord: [196.00, 233.08, 277.18, 329.63], bass: [110.00, 98.00, 87.31, 82.41] }
+  ];
+  const JAZZ_LEAD = [293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33, 622.25, 659.25];
+
+  // Celtic D Dorian (6/8 Jig/Ballad)
+  const CELTIC_PROG = [
+    { name: 'Dm(add9)', arp: [146.83, 220.00, 293.66, 329.63, 440.00, 329.63], drone: [73.42, 110.00] },
+    { name: 'C(add9)',  arp: [130.81, 196.00, 261.63, 293.66, 392.00, 293.66], drone: [73.42, 110.00] },
+    { name: 'G/B',      arp: [123.47, 196.00, 246.94, 293.66, 392.00, 293.66], drone: [73.42, 110.00] },
+    { name: 'Am7',      arp: [110.00, 164.81, 220.00, 261.63, 329.63, 261.63], drone: [73.42, 110.00] },
+    { name: 'Dm7',      arp: [146.83, 220.00, 261.63, 349.23, 440.00, 349.23], drone: [73.42, 110.00] },
+    { name: 'C6',       arp: [130.81, 196.00, 220.00, 293.66, 392.00, 293.66], drone: [73.42, 110.00] },
+    { name: 'Am7',      arp: [110.00, 164.81, 220.00, 261.63, 329.63, 261.63], drone: [73.42, 110.00] },
+    { name: 'Dm(end)',  arp: [146.83, 220.00, 293.66, 349.23, 440.00, 293.66], drone: [73.42, 110.00] }
+  ];
+  const CELTIC_WHISTLE_PHRASES = [
+    [587.33, 659.25, 698.46, 880.00, 783.99, 659.25],
+    [523.25, 587.33, 659.25, 587.33, 523.25, 440.00],
+    [392.00, 440.00, 493.88, 587.33, 659.25, 587.33],
+    [440.00, 523.25, 587.33, 440.00, null,   392.00]
+  ];
+
+  let seqStep = 0;
+  let nextStepTime = 0;
+
+  function tickAuto(now) {
+    if (!autoPlay) return;
+    if (now < nextStepTime) return;
+
+    if (bgmStyle === 'jazz') {
+      // Smooth Jazz with swing eighth-notes & hi-hat/ride groove
+      const barStep = seqStep % 8;
+      const swingMs = (barStep % 2 === 0) ? 315 : 210; // ~114 BPM relaxed swing
+      nextStepTime = now + swingMs;
+
+      const chordObj = JAZZ_PROG[Math.floor(seqStep / 8) % JAZZ_PROG.length];
+
+      if (barStep === 0) {
+        playWarmPad(chordObj.chord, 2.2, 0.032);
+        chordObj.chord.forEach((f, idx) => {
+          setTimeout(() => playFeltKey(f, 0.065, 1.4, true), idx * 24);
+        });
+        spawnAt(W * (0.28 + Math.random() * 0.44), H * (0.3 + Math.random() * 0.4), false);
+        document.getElementById('note-readout').textContent = `♪ ${chordObj.name} — SMOOTH JAZZ`;
+      }
+
+      // Walking Upright Bass on beats 1, 2, 3, 4
+      if (barStep % 2 === 0) {
+        const beat = barStep / 2;
+        playUprightBass(chordObj.bass[beat], 0.5, 0.19);
+      }
+
+      // Jazz Hi-Hat & Ride pattern ("ting, t-ting, ting, t-ting") + soft brush snare on 2 & 4
+      if (barStep === 0 || barStep === 4) {
+        playJazzHiHat('ride');
+        if (barStep === 0) playLoFiKick();
+      } else if (barStep === 2 || barStep === 6) {
+        playJazzHiHat('closed');
+        playLoFiBrush(false);
+      } else if (barStep === 3 || barStep === 7) {
+        playJazzHiHat(barStep === 3 ? 'open' : 'closed');
+      }
+
+      // Syncopated Rhodes comping & smooth solo phrase
+      if (barStep === 3 || barStep === 5 || (barStep === 7 && Math.random() < 0.65)) {
+        const note = JAZZ_LEAD[Math.floor(Math.random() * JAZZ_LEAD.length)];
+        playFeltKey(note, 0.085, 1.35, true);
+        spawnAt(W * (0.2 + Math.random() * 0.6), H * (0.22 + Math.random() * 0.55), false);
+      }
+
+      seqStep++;
+      return;
+    }
+
+    if (bgmStyle === 'celtic') {
+      // Celtic 6/8 time (Harp + Tin Whistle + Bodhran + Drone)
+      const stepMs = 285;
+      nextStepTime = now + stepMs;
+      const barStep = seqStep % 6;
+      const barIndex = Math.floor(seqStep / 6);
+      const chordObj = CELTIC_PROG[barIndex % CELTIC_PROG.length];
+
+      if (barStep === 0) {
+        playWarmPad(chordObj.drone, (stepMs * 6) / 1000, 0.042);
+        spawnAt(W * (0.28 + Math.random() * 0.44), H * (0.3 + Math.random() * 0.4), false);
+        document.getElementById('note-readout').textContent = `♪ ${chordObj.name} — CELTIC (6/8)`;
+      }
+
+      // Bodhran frame drum pulse (1 and 4 of 6/8)
+      if (barStep === 0) playBodhran(true);
+      else if (barStep === 3) playBodhran(false);
+
+      // Celtic Harp arpeggio across all 6 eighth-notes
+      const harpFreq = chordObj.arp[barStep];
+      playCelticHarp(harpFreq, 1.4, barStep === 0 || barStep === 3 ? 0.09 : 0.065);
+
+      // Tin Whistle expressive melody on phrase beats
+      const phrase = CELTIC_WHISTLE_PHRASES[barIndex % CELTIC_WHISTLE_PHRASES.length];
+      const wFreq = phrase[barStep];
+      if (wFreq && (barStep === 0 || barStep === 2 || barStep === 3 || barStep === 5 || Math.random() < 0.55)) {
+        playWhistle(wFreq, stepMs * 1.6 / 1000, 0.068);
+        spawnAt(W * (0.2 + Math.random() * 0.6), H * (0.2 + Math.random() * 0.6), false);
+      }
+
+      seqStep++;
+      return;
+    }
+
+    // Existing styles: Lo-Fi, Ambient, Rain
+    const stepMs = bgmStyle === 'lofi' ? 410 : bgmStyle === 'rain' ? 520 : 650;
+    nextStepTime = now + stepMs;
+
+    const prog = PROGRESSIONS[scaleKey] || PROGRESSIONS.penta;
+    const barStep = seqStep % 8; // 8 eighth-notes per bar
+    const chordObj = prog[Math.floor(seqStep / 8) % prog.length];
+
+    // 1. Chord Pad & Root Bass on bar start
+    if (barStep === 0) {
+      playWarmPad(chordObj.chord, (stepMs * 8) / 1000, bgmStyle === 'ambient' ? 0.06 : 0.042);
+      // Warm visual bloom on chord change
+      spawnAt(W * (0.3 + Math.random() * 0.4), H * (0.35 + Math.random() * 0.3), false);
+      document.getElementById('note-readout').textContent = `♪ ${chordObj.name} — ${bgmStyle.toUpperCase()} BGM`;
+    }
+
+    // 2. Style-specific Rhythm & Soft Melody
+    if (bgmStyle === 'lofi') {
+      if (barStep === 0 || barStep === 3 || barStep === 5) playLoFiKick();
+      if (barStep === 2 || barStep === 6) playLoFiBrush(false);
+      if (barStep % 2 === 1) playLoFiBrush(true);
+
+      // Gentle Rhodes arpeggio / melody
+      if (barStep === 0 || barStep === 2 || barStep === 5 || (barStep === 7 && Math.random() < 0.6)) {
+        const notes = SCALES[scaleKey].notes;
+        const pick = notes[Math.floor(Math.random() * 7) + 1];
+        playFeltKey(pick, 0.095, 1.9, true);
+        spawnAt(W * (0.2 + Math.random() * 0.6), H * (0.25 + Math.random() * 0.5), false);
+      }
+    } else if (bgmStyle === 'ambient') {
+      // Sparse shimmering felt bells
+      if (barStep === 2 || (barStep === 6 && Math.random() < 0.7)) {
+        const notes = SCALES[scaleKey].notes;
+        const pick = notes[Math.floor(Math.random() * notes.length)];
+        playFeltKey(pick, 0.075, 2.8, true);
+        spawnAt(W * (0.18 + Math.random() * 0.64), H * (0.2 + Math.random() * 0.6), false);
+      }
+    } else if (bgmStyle === 'rain') {
+      // Gentle slow felt piano notes over rain
+      if (barStep === 0 || barStep === 3 || barStep === 6) {
+        const notes = SCALES[scaleKey].notes;
+        const idx = barStep === 0 ? 0 : Math.floor(Math.random() * 7) + 1;
+        playFeltKey(notes[Math.min(notes.length - 1, idx)], 0.1, 2.4, true);
+        spawnAt(W * (0.2 + Math.random() * 0.6), H * (0.25 + Math.random() * 0.5), false);
+      }
+    }
+
+    seqStep++;
+  }
+
+  // --- Animation Loop ---
+  function animate(now) {
+    tickAuto(now);
+
+    // Subtle trail fade
+    ctx.fillStyle = mode === 'kaleido' ? 'rgba(3, 5, 12, 0.06)' : 'rgba(3, 5, 12, 0.14)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 2.2;
+      rp.alpha *= 0.965;
+      ctx.save();
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = rp.alpha;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = rp.color;
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      if (rp.r >= rp.maxR || rp.alpha < 0.02) ripples.splice(i, 1);
+    }
+
+    // Particles
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Constellation Nodes
+    if (nodes.length > 0) {
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 20 || n.x > W - 20) n.vx *= -1;
+        if (n.y < 60 || n.y > H - 80) n.vy *= -1;
+        n.pulse = Math.max(0, n.pulse - 0.02);
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j];
+          const d = Math.hypot(n.x - m.x, n.y - m.y);
+          if (d < 165) {
+            ctx.save();
+            ctx.strokeStyle = n.color;
+            ctx.globalAlpha = (1 - d / 165) * 0.55;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(m.x, m.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        ctx.save();
+        ctx.fillStyle = n.color;
+        ctx.shadowColor = n.color;
+        ctx.shadowBlur = 14 + n.pulse * 14;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r + n.pulse * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+
+  // --- Controls ---
+  function setMode(m) {
+    mode = m;
+    ['aurora', 'kaleido', 'constellation'].forEach(k => {
+      document.getElementById(`mode-${k}`).classList.toggle('active', k === m);
+    });
+  }
+  document.getElementById('mode-aurora').onclick = () => setMode('aurora');
+  document.getElementById('mode-kaleido').onclick = () => setMode('kaleido');
+  document.getElementById('mode-constellation').onclick = () => setMode('constellation');
+
+  document.getElementById('bgm-style').onchange = e => {
+    bgmStyle = e.target.value;
+    seqStep = 0;
+    nextStepTime = performance.now();
+    updateRainLevel();
+  };
+  document.getElementById('scale-select').onchange = e => scaleKey = e.target.value;
+  document.getElementById('palette-select').onchange = e => paletteKey = e.target.value;
+
+  document.getElementById('btn-auto').onclick = e => {
+    initAudio();
+    autoPlay = !autoPlay;
+    if (autoPlay) {
+      seqStep = 0;
+      nextStepTime = performance.now();
+      document.getElementById('hint').classList.add('fade');
+    }
+    updateRainLevel();
+    e.target.textContent = autoPlay ? '⏸ 作業BGM: ON' : '▶ 作業BGM: OFF';
+    e.target.classList.toggle('active', autoPlay);
+  };
+  document.getElementById('btn-mute').onclick = e => {
+    muted = !muted;
+    if (master && ac) {
+      master.gain.setTargetAtTime(muted ? 0 : 0.65, ac.currentTime, 0.08);
+    }
+    updateRainLevel();
+    e.target.textContent = muted ? '🔇 音: OFF' : '🔊 音: ON';
+  };
+  document.getElementById('btn-clear').onclick = () => {
+    particles.length = 0; ripples.length = 0; nodes.length = 0;
+    ctx.fillStyle = '#03050c';
+    ctx.fillRect(0, 0, W, H);
+  };
+  document.getElementById('btn-save').onclick = () => {
+    const a = document.createElement('a');
+    a.download = `lumina-synth-${Date.now()}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+})();
+</script>
+</body>
+</html>

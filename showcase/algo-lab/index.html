@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALGO LAB — 迷路生成＆経路探索AIビジュアライザー</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111a2e;
+    --border: #223252;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  header {
+    padding: 12px 20px;
+    background: rgba(17, 26, 46, 0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .back-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .back-link:hover { color: #fff; border-color: var(--cyan); }
+  .title { font-size: 18px; font-weight: 800; color: var(--cyan); letter-spacing: 1px; }
+
+  .toolbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+  select, button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: #1a2744;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 13px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  select option { background: #111a2e; }
+  button:hover:not(:disabled), select:hover { border-color: var(--cyan); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  button.active { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); color: var(--cyan); }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    gap: 14px;
+  }
+  .stats-bar {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stat-pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-pill b { font-size: 16px; color: var(--cyan); }
+
+  .grid-wrap {
+    background: #070c17;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(35, 22px);
+    grid-template-rows: repeat(21, 22px);
+    gap: 1px;
+    background: #16223b;
+  }
+  .cell {
+    width: 22px;
+    height: 22px;
+    background: #0b1220;
+    transition: background-color 0.14s, transform 0.14s;
+  }
+  .cell.wall { background: #334155; transform: scale(0.95); border-radius: 3px; }
+  .cell.start { background: var(--emerald) !important; border-radius: 5px; box-shadow: 0 0 10px var(--emerald); }
+  .cell.goal { background: var(--rose) !important; border-radius: 5px; box-shadow: 0 0 10px var(--rose); }
+  .cell.visited { background: rgba(56, 189, 248, 0.35); animation: popCell 0.25s ease; }
+  .cell.path { background: var(--amber) !important; border-radius: 3px; box-shadow: 0 0 8px rgba(251, 191, 36, 0.6); animation: popCell 0.25s ease; }
+
+  @keyframes popCell {
+    0% { transform: scale(0.4); border-radius: 50%; }
+    100% { transform: scale(1); }
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  .algo-desc {
+    max-width: 780px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 10px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <a class="back-link" href="../index.html">← ショーケース一覧</a>
+    <div class="title">ALGO LAB — 経路探索ビジュアライザー</div>
+  </div>
+  <div style="font-size:12px; color:var(--muted);">ドラッグで壁を描画 / ツール切替でスタート・ゴール移動</div>
+</header>
+
+<div class="toolbar">
+  <select id="algo-select">
+    <option value="astar">A* (A-Star) 探索 — ゴール予測付き最速</option>
+    <option value="dijkstra">ダイクストラ法 — 均等に最短探索</option>
+    <option value="bfs">幅優先探索 (BFS) — 波紋探索</option>
+    <option value="greedy">最良優先探索 (Greedy) — ゴール一直線</option>
+  </select>
+  <select id="speed-select">
+    <option value="10">速度: 高速</option>
+    <option value="24" selected>速度: 標準</option>
+    <option value="55">速度: じっくり観察</option>
+  </select>
+  <button class="primary" id="btn-run">▶ 探索スタート</button>
+  <button id="btn-maze">🌀 本格迷路を生成</button>
+  <button id="btn-random">🧱 ランダム障害物</button>
+  <button id="btn-clear-path">探索結果クリア</button>
+  <button id="btn-clear-all">全リセット</button>
+  <div style="display:flex; gap:4px; margin-left:6px;">
+    <button class="tool-btn active" data-tool="wall">壁を描く</button>
+    <button class="tool-btn" data-tool="start">開始点(緑)</button>
+    <button class="tool-btn" data-tool="goal">目的地(赤)</button>
+  </div>
+</div>
+
+<main>
+  <div class="stats-bar">
+    <div class="stat-pill">アルゴリズム: <b id="st-algo">A*</b></div>
+    <div class="stat-pill">探索したマス数: <b id="st-visited">0</b></div>
+    <div class="stat-pill">見つかった経路長: <b id="st-path" style="color:var(--amber)">-</b></div>
+    <div class="stat-pill">状態: <b id="st-status" style="color:var(--emerald)">待機中</b></div>
+  </div>
+
+  <div class="grid-wrap">
+    <div id="grid"></div>
+  </div>
+
+  <div class="legend">
+    <span><i class="swatch" style="background:var(--emerald)"></i> スタート</span>
+    <span><i class="swatch" style="background:var(--rose)"></i> ゴール</span>
+    <span><i class="swatch" style="background:#334155"></i> 壁（ドラッグで描画/消去）</span>
+    <span><i class="swatch" style="background:rgba(56,189,248,0.45)"></i> AIが調べたマス</span>
+    <span><i class="swatch" style="background:var(--amber)"></i> 発見したルート</span>
+  </div>
+
+  <div class="algo-desc" id="algo-desc">
+    <b>A* (A-Star):</b> スタートからの距離とゴールまでの推定距離（マンハッタン距離）の両方を考慮し、最短ルートを最小の探索数で見つけます。ゲームAIやナビで広く使われています。
+  </div>
+</main>
+
+<script>
+(() => {
+  const ROWS = 21, COLS = 35;
+  const gridEl = document.getElementById('grid');
+  let start = { r: 10, c: 4 };
+  let goal = { r: 10, c: 30 };
+  let walls = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+  let cells = [];
+  let tool = 'wall';
+  let drawing = false;
+  let eraseMode = false;
+  let running = false;
+  let runToken = 0;
+
+  const ALGO_INFO = {
+    astar: {
+      label: 'A*',
+      desc: '<b>A* (A-Star):</b> スタートからの実距離＋ゴールまでの推定距離を使い、最短経路を効率よく見つけます。'
+    },
+    dijkstra: {
+      label: 'ダイクストラ法',
+      desc: '<b>ダイクストラ法:</b> 全方向に均等なコストで探索を広げ、確実に最短経路を保証します（A*より探索範囲が広くなります）。'
+    },
+    bfs: {
+      label: '幅優先探索 (BFS)',
+      desc: '<b>幅優先探索 (BFS):</b> スタートから近い順に波紋のように探索します。重みのない迷路で最短経路を保証します。'
+    },
+    greedy: {
+      label: '最良優先探索 (Greedy)',
+      desc: '<b>最良優先探索:</b> ゴールへの近さだけを見て突き進みます。非常に高速ですが、壁に阻まれると遠回りのルートを選ぶことがあります。'
+    }
+  };
+
+  function buildGrid() {
+    gridEl.innerHTML = '';
+    cells = [];
+    for (let r = 0; r < ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < COLS; c++) {
+        const el = document.createElement('div');
+        el.className = 'cell';
+        el.dataset.r = r;
+        el.dataset.c = c;
+        el.addEventListener('pointerdown', e => {
+          if (running) return;
+          drawing = true;
+          handleCellClick(r, c, true);
+        });
+        el.addEventListener('pointerenter', () => {
+          if (!drawing || running) return;
+          if (tool === 'wall') handleCellClick(r, c, false);
+        });
+        gridEl.appendChild(el);
+        row.push(el);
+      }
+      cells.push(row);
+    }
+    window.addEventListener('pointerup', () => drawing = false);
+    refreshClasses();
+  }
+
+  function handleCellClick(r, c, isDown) {
+    if (tool === 'start') {
+      if (r === goal.r && c === goal.c) return;
+      walls[r][c] = false;
+      start = { r, c };
+      clearSearchVisuals();
+      refreshClasses();
+    } else if (tool === 'goal') {
+      if (r === start.r && c === start.c) return;
+      walls[r][c] = false;
+      goal = { r, c };
+      clearSearchVisuals();
+      refreshClasses();
+    } else {
+      if ((r === start.r && c === start.c) || (r === goal.r && c === goal.c)) return;
+      if (isDown) eraseMode = walls[r][c];
+      walls[r][c] = !eraseMode;
+      cells[r][c].classList.toggle('wall', walls[r][c]);
+    }
+  }
+
+  function refreshClasses() {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const el = cells[r][c];
+        el.classList.remove('wall', 'start', 'goal');
+        if (r === start.r && c === start.c) el.classList.add('start');
+        else if (r === goal.r && c === goal.c) el.classList.add('goal');
+        else if (walls[r][c]) el.classList.add('wall');
+      }
+    }
+  }
+
+  function clearSearchVisuals() {
+    runToken++;
+    running = false;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        cells[r][c].classList.remove('visited', 'path');
+      }
+    }
+    document.getElementById('st-visited').textContent = '0';
+    document.getElementById('st-path').textContent = '-';
+    document.getElementById('st-status').textContent = '待機中';
+    document.getElementById('st-status').style.color = 'var(--emerald)';
+  }
+
+  // Recursive Backtracker Maze Generator (odd dimensions 21x35 work cleanly!)
+  function generateMaze() {
+    clearSearchVisuals();
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) walls[r][c] = true;
+    }
+    start = { r: 1, c: 1 };
+    goal = { r: ROWS - 2, c: COLS - 2 };
+
+    const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    function carve(r, c) {
+      visited[r][c] = true;
+      walls[r][c] = false;
+      const dirs = [[-2, 0], [2, 0], [0, -2], [0, 2]].sort(() => Math.random() - 0.5);
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr > 0 && nr < ROWS - 1 && nc > 0 && nc < COLS - 1 && !visited[nr][nc]) {
+          walls[r + dr / 2][c + dc / 2] = false;
+          carve(nr, nc);
+        }
+      }
+    }
+    carve(1, 1);
+    walls[goal.r][goal.c] = false;
+    // Open a few extra loops so multiple routes exist to compare A* vs Greedy
+    for (let i = 0; i < 24; i++) {
+      const r = 1 + Math.floor(Math.random() * (ROWS - 2));
+      const c = 1 + Math.floor(Math.random() * (COLS - 2));
+      walls[r][c] = false;
+    }
+    refreshClasses();
+  }
+
+  function generateRandomWalls() {
+    clearSearchVisuals();
+    start = { r: 10, c: 4 };
+    goal = { r: 10, c: 30 };
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        walls[r][c] = Math.random() < 0.28;
+      }
+    }
+    walls[start.r][start.c] = false;
+    walls[goal.r][goal.c] = false;
+    refreshClasses();
+  }
+
+  function solve(algo) {
+    const h = (r, c) => Math.abs(r - goal.r) + Math.abs(c - goal.c);
+    const key = (r, c) => `${r},${c}`;
+    const dist = Array.from({ length: ROWS }, () => Array(COLS).fill(Infinity));
+    const seen = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const parent = new Map();
+    const visitOrder = [];
+
+    dist[start.r][start.c] = 0;
+    const pq = [{ r: start.r, c: start.c, g: 0, f: algo === 'dijkstra' || algo === 'bfs' ? 0 : h(start.r, start.c) }];
+
+    let found = false;
+    while (pq.length > 0) {
+      if (algo !== 'bfs') {
+        pq.sort((a, b) => a.f - b.f);
+      }
+      const cur = pq.shift();
+      const { r, c, g } = cur;
+      if (seen[r][c]) continue;
+      seen[r][c] = true;
+      visitOrder.push({ r, c });
+
+      if (r === goal.r && c === goal.c) {
+        found = true;
+        break;
+      }
+
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+        if (walls[nr][nc] || seen[nr][nc]) continue;
+        const ng = g + 1;
+        if (ng < dist[nr][nc]) {
+          dist[nr][nc] = ng;
+          parent.set(key(nr, nc), { r, c });
+          let f = ng;
+          if (algo === 'astar') f = ng + h(nr, nc) * 1.001;
+          else if (algo === 'greedy') f = h(nr, nc);
+          pq.push({ r: nr, c: nc, g: ng, f });
+        }
+      }
+    }
+
+    const path = [];
+    if (found) {
+      let cur = goal;
+      while (cur && !(cur.r === start.r && cur.c === start.c)) {
+        path.push(cur);
+        cur = parent.get(key(cur.r, cur.c));
+      }
+      path.reverse();
+    }
+    return { visitOrder, path, found };
+  }
+
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+  async function runVisualization() {
+    clearSearchVisuals();
+    const token = ++runToken;
+    running = true;
+    const algo = document.getElementById('algo-select').value;
+    const delay = Number(document.getElementById('speed-select').value);
+
+    document.getElementById('st-status').textContent = '探索中...';
+    document.getElementById('st-status').style.color = 'var(--amber)';
+
+    const { visitOrder, path, found } = solve(algo);
+    let visitedCount = 0;
+
+    for (const node of visitOrder) {
+      if (token !== runToken) return;
+      if (!(node.r === start.r && node.c === start.c) && !(node.r === goal.r && node.c === goal.c)) {
+        cells[node.r][node.c].classList.add('visited');
+      }
+      visitedCount++;
+      document.getElementById('st-visited').textContent = visitedCount;
+      await sleep(delay);
+    }
+
+    if (found) {
+      for (const node of path) {
+        if (token !== runToken) return;
+        if (!(node.r === goal.r && node.c === goal.c)) {
+          cells[node.r][node.c].classList.add('path');
+        }
+        await sleep(Math.max(12, delay));
+      }
+      document.getElementById('st-path').textContent = `${path.length} 歩`;
+      document.getElementById('st-status').textContent = 'ルート発見！';
+      document.getElementById('st-status').style.color = 'var(--emerald)';
+    } else {
+      document.getElementById('st-path').textContent = '到達不可';
+      document.getElementById('st-status').textContent = 'ゴールに到達できません';
+      document.getElementById('st-status').style.color = 'var(--rose)';
+    }
+    running = false;
+  }
+
+  // Events
+  document.getElementById('algo-select').onchange = e => {
+    const info = ALGO_INFO[e.target.value];
+    document.getElementById('st-algo').textContent = info.label;
+    document.getElementById('algo-desc').innerHTML = info.desc;
+  };
+  document.getElementById('btn-run').onclick = runVisualization;
+  document.getElementById('btn-maze').onclick = generateMaze;
+  document.getElementById('btn-random').onclick = generateRandomWalls;
+  document.getElementById('btn-clear-path').onclick = clearSearchVisuals;
+  document.getElementById('btn-clear-all').onclick = () => {
+    clearSearchVisuals();
+    walls = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    start = { r: 10, c: 4 };
+    goal = { r: 10, c: 30 };
+    refreshClasses();
+  };
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      tool = btn.dataset.tool;
+    };
+  });
+
+  buildGrid();
+  generateMaze();
+})();
+</script>
+</body>
+</html>

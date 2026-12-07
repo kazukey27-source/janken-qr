@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 創作ショーケース — ギャラリー＆デモ集</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --card: #0f172a;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --purple: #c084fc;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 15% 10%, #132242 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+  .hero {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 48px 24px 28px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan);
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 4.5vw, 44px);
+    font-weight: 800;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, #f8fafc, #38bdf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    color: var(--muted);
+    max-width: 680px;
+    margin: 0 auto 24px;
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  .filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .filter-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--cyan); color: #fff; }
+  .filter-btn.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+
+  .grid {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  }
+  .card.hidden { display: none; }
+  .card-banner {
+    height: 120px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .cat-tag {
+    width: fit-content;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+  .card-banner h2 {
+    font-size: 21px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  }
+  .card-body {
+    padding: 18px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .card-desc {
+    font-size: 13.5px;
+    color: #cbd5e1;
+    line-height: 1.65;
+  }
+  .highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .open-btn {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    transition: 0.15s;
+  }
+  .open-btn:hover { filter: brightness(1.12); }
+  .tip-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tip-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .talk-box {
+    display: none;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #fde68a;
+    line-height: 1.55;
+  }
+  .talk-box.open { display: block; }
+
+  .footer-note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 28px;
+    padding: 0 20px;
+  }
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="badge">AI CREATION SHOWCASE — OFFLINE READY</div>
+  <h1>AI 創作デモンストレーション集</h1>
+  <p>
+    「AIに指示を出すと、実際にどこまで作れるのか？」をそのまま触って体験できる作品ギャラリーです。<br>
+    ゲーム、ビジネス資料、音楽＆アート、アルゴリズム可視化、物理シミュレーションまで、すべて単体HTMLで動作します。
+  </p>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" data-filter="all">すべて (6)</button>
+    <button class="filter-btn" data-filter="game">ゲーム</button>
+    <button class="filter-btn" data-filter="biz">資料・ビジネス</button>
+    <button class="filter-btn" data-filter="art">アート＆音楽</button>
+    <button class="filter-btn" data-filter="sim">シミュレーション</button>
+  </div>
+</section>
+
+<section class="grid" id="cards">
+
+  <!-- 1. NEON BASTION -->
+  <article class="card" data-cat="game">
+    <div class="card-banner" style="background:linear-gradient(135deg, #083344, #1e1b4b);">
+      <span class="cat-tag">🎮 ゲーム / サウンド付き</span>
+      <h2>NEON BASTION</h2>
+    </div>
+    <div class="card-body">
+      <div>
+        <p class="card-desc">4種類のタレットを配置・強化して10ウェーブを防衛する本格サイバー・タワーディフェンス。Web Audio APIによる自動生成BGM・効果音付き。</p>
+        <div class="highlights" style="margin-top:10px;">
+          <span class="chip">BGM/SE自動合成</span>
+          <span class="chip">2マップ収録</span>
+          <span class="chip">Lv.3強化＆売却</span>
+          <span class="chip">2倍速・エンドレス</span>
+        </div>
+      </div>
+      <div class="talk-box">
+        <b>見せ方のコツ：</b>「外部の画像や音楽素材を一切使わず、プログラムだけで効果音やレーザー演出、ゲームバランスまで作れる」と伝えると驚かれます！
+      </div>
+      <div class="card-actions">
+        <a class="open-btn" href="neon-bastion/index.html">ゲームを起動する →</a>
+        <button class="tip-btn" onclick="toggleTip(this)">解説メモ</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- 2. AI Presentation -->
+  <article class="card" data-cat="biz">
+    <div class="card-banner" style="background:linear-gradient(135deg, #1e3a8a, #0369a1);">
+      <span class="cat-tag">📊 資料・ビジネス</span>
+      <h2>AI活用戦略 プレゼン資料</h2>
+    </div>
+    <div class="card-body">
+      <div>
+        <p class="card-desc">そのまま会議で発表できるインタラクティブWebスライド。4ページ目には人数・時給に応じて年間削減額が動く「ROIシミュレーター」を搭載。</p>
+        <div class="highlights" style="margin-top:10px;">
+          <span class="chip">全7スライド</span>
+          <span class="chip">リアルタイムROI試算</span>
+          <span class="chip">発表者ノート付</span>
+          <span class="chip">PDF印刷対応</span>
+        </div>
+      </div>
+      <div class="talk-box">
+        <b>見せ方のコツ：</b>「パワポの代わりに動く資料が作れる。しかも4ページ目のスライダーを会議中に相手に合わせて動かせる」と実演するのが一番効果的です！
+      </div>
+      <div class="card-actions">
+        <a class="open-btn" href="ai-presentation/index.html">資料を開く →</a>
+        <button class="tip-btn" onclick="toggleTip(this)">解説メモ</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- 3. LUMINA SYNTH -->
+  <article class="card" data-cat="art">
+    <div class="card-banner" style="background:linear-gradient(135deg, #4c1d95, #be185d);">
+      <span class="cat-tag">🎨 アート＆音楽</span>
+      <h2>LUMINA SYNTH</h2>
+    </div>
+    <div class="card-body">
+      <div>
+        <p class="card-desc">画面をなぞるだけで柔らかいフェルトピアノの音と光の模様が生まれる体験型シンセ。Lo-Fiチル・スムースジャズ・ケルト風・アンビエント・雨音ピアノの5種の「作業BGM」自動生成付き。</p>
+        <div class="highlights" style="margin-top:10px;">
+          <span class="chip">5種の作業BGM</span>
+          <span class="chip">空間リバーブ音響</span>
+          <span class="chip">3つの映像モード</span>
+          <span class="chip">PNG画像保存</span>
+        </div>
+      </div>
+      <div class="talk-box">
+        <b>見せ方のコツ：</b>「万華鏡 8面対称」に切り替えて画面をぐるぐる描くと見た目が一気に華やかになります。「画像保存」でアート作品として持ち帰りも可能！
+      </div>
+      <div class="card-actions">
+        <a class="open-btn" href="lumina-synth/index.html">アートを体験する →</a>
+        <button class="tip-btn" onclick="toggleTip(this)">解説メモ</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- 4. ALGO LAB -->
+  <article class="card" data-cat="sim">
+    <div class="card-banner" style="background:linear-gradient(135deg, #064e3b, #0f766e);">
+      <span class="cat-tag">🧭 アルゴリズム可視化</span>
+      <h2>ALGO LAB</h2>
+    </div>
+    <div class="card-body">
+      <div>
+        <p class="card-desc">迷路を自動生成し、A*・ダイクストラ・幅優先など4つの探索AIがどうルートを見つけるかをリアルタイムに比較・観察できる教育ツール。</p>
+        <div class="highlights" style="margin-top:10px;">
+          <span class="chip">迷路自動生成</span>
+          <span class="chip">4アルゴリズム比較</span>
+          <span class="chip">手描き壁編集</span>
+          <span class="chip">探索マス数計測</span>
+        </div>
+      </div>
+      <div class="talk-box">
+        <b>見せ方のコツ：</b>同じ迷路で「ダイクストラ法」と「A*」を続けて実行し、探索したマス数の差を見せると「AIの工夫」が一目で伝わります！
+      </div>
+      <div class="card-actions">
+        <a class="open-btn" href="algo-lab/index.html">ラボを開く →</a>
+        <button class="tip-btn" onclick="toggleTip(this)">解説メモ</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- 5. COSMOS SANDBOX -->
+  <article class="card" data-cat="sim">
+    <div class="card-banner" style="background:linear-gradient(135deg, #172554, #7c2d12);">
+      <span class="cat-tag">🪐 物理シミュレーション</span>
+      <h2>COSMOS SANDBOX</h2>
+    </div>
+    <div class="card-body">
+      <div>
+        <p class="card-desc">万有引力の法則で天体が引き合い、周回・合体するリアルタイム物理空間。ドラッグで惑星やブラックホールを宇宙へ発射できます。</p>
+        <div class="highlights" style="margin-top:10px;">
+          <span class="chip">5種の宇宙プリセット</span>
+          <span class="chip">スリングショット発射</span>
+          <span class="chip">ブラックホール</span>
+          <span class="chip">衝突合体物理</span>
+        </div>
+      </div>
+      <div class="talk-box">
+        <b>見せ方のコツ：</b>プリセットの「ブラックホール降着円盤」や「星団衝突」を見せたあと、発射タイプを「ブラックホール」にして画面内に投げ込むと盛り上がります！
+      </div>
+      <div class="card-actions">
+        <a class="open-btn" href="cosmos-sandbox/index.html">宇宙を開く →</a>
+        <button class="tip-btn" onclick="toggleTip(this)">解説メモ</button>
+      </div>
+    </div>
+  </article>
+
+  <!-- 6. Existing QR Janken -->
+  <article class="card" data-cat="game">
+    <div class="card-banner" style="background:linear-gradient(135deg, #312e81, #0f172a);">
+      <span class="cat-tag">✊ 既存作品 / P2P対戦</span>
+      <h2>QRじゃんけんバトル</h2>
+    </div>
+    <div class="card-body">
+      <div>
+        <p class="card-desc">このフォルダに元からあるQRコード＆WebRTCリアルタイム対戦じゃんけんアプリ。カメラ認識・効果音・紙吹雪演出も搭載。</p>
+        <div class="highlights" style="margin-top:10px;">
+          <span class="chip">QRコード生成/認識</span>
+          <span class="chip">WebRTC通信</span>
+          <span class="chip">3つの対戦モード</span>
+        </div>
+      </div>
+      <div class="talk-box">
+        <b>見せ方のコツ：</b>2台のスマホやPCとスマホでQRを読み取って対戦できる実用デモとして紹介できます。
+      </div>
+      <div class="card-actions">
+        <a class="open-btn" href="../index.html">アプリを開く →</a>
+        <button class="tip-btn" onclick="toggleTip(this)">解説メモ</button>
+      </div>
+    </div>
+  </article>
+
+</section>
+
+<div class="footer-note">
+  ヒント：このショーケース内の新規5作品はすべて外部サーバー不要の単一HTMLファイルで構成されているため、USBやチャットでそのまま1ファイルだけ人へ渡しても動作します。
+</div>
+
+<script>
+  function toggleTip(btn) {
+    const box = btn.closest('.card-body').querySelector('.talk-box');
+    box.classList.toggle('open');
+    btn.textContent = box.classList.contains('open') ? '閉じる' : '解説メモ';
+  }
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter;
+      document.querySelectorAll('.card').forEach(c => {
+        c.classList.toggle('hidden', f !== 'all' && c.dataset.cat !== f);
+      });
+    };
+  });
+</script>
+</body>
+</html>
