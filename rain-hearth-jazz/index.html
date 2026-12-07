@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雨音と焚火のジャズ夜想曲 — Rain &amp; Hearth Jazz BGM</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Fullscreen Interactive Canvas -->
+  <canvas id="sceneCanvas" aria-label="雨音と光波紋のビジュアライザー"></canvas>
+
+  <!-- Subtle Vignette & Ambient Overlay -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Top Bar: Title, Current Chord & Zen Mode -->
+  <header class="top-bar" id="topBar">
+    <div class="brand">
+      <span class="brand-dot" id="playIndicator"></span>
+      <div>
+        <h1 class="brand-title">雨と焚火のコンボジャズ</h1>
+        <p class="brand-sub" id="moodSubtitle">Rainy Nocturne — Piano, Upright Bass &amp; Brushes</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="chord-pill" id="chordPill" title="現在のコード進行">
+        <span class="chord-label">CHORD</span>
+        <span class="chord-name" id="chordDisplay">—</span>
+      </div>
+
+      <a class="icon-btn" href="qr.html" target="_blank" rel="noopener" title="スマホで開くQRコード" style="text-decoration: none;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/>
+        </svg>
+        <span>QR</span>
+      </a>
+
+      <button class="icon-btn" id="zenBtn" title="鑑賞モード (Z) — UIを隠す" aria-label="鑑賞モード">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>鑑賞モード</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Initial Center Prompt (before first play) -->
+  <div class="center-hero" id="centerHero">
+    <div class="hero-card">
+      <p class="hero-kicker">GENERATIVE JAZZ BALLAD BGM</p>
+      <h2 class="hero-heading">雨粒の波紋と、焚火のぬくもり。</h2>
+      <p class="hero-desc">
+        しっとりとしたジャズピアノの旋律に、ウッドベースとブラシドラム。<br />
+        窓を打つ雨音と、爆ぜる焚火の気配に身をゆだねる夜のBGMアプリです。
+      </p>
+      <button class="hero-play-btn" id="heroPlayBtn">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <polygon points="7,5 19,12 7,19"/>
+        </svg>
+        <span>音を灯す</span>
+      </button>
+      <p class="hero-hint">クリックすると音声エンジンが起動します（画面タップでも波紋が広がります）</p>
+    </div>
+  </div>
+
+  <!-- Zen Restore Hint -->
+  <button class="zen-restore-btn" id="zenRestoreBtn" title="コントロールを表示 (Z)">
+    UIを表示
+  </button>
+
+  <!-- Bottom Floating Control Dock -->
+  <footer class="control-dock" id="controlDock">
+    <div class="dock-main">
+      <!-- Transport & Mood Presets -->
+      <div class="dock-left">
+        <button class="play-btn" id="playToggleBtn" aria-label="再生 / 停止" title="再生 / 一時停止 (Space)">
+          <svg class="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <polygon points="7,5 19,12 7,19"/>
+          </svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1"/>
+            <rect x="14" y="5" width="4" height="14" rx="1"/>
+          </svg>
+        </button>
+
+        <div class="preset-group" role="group" aria-label="雰囲気プリセット">
+          <button class="preset-btn active" data-preset="rainyNocturne" title="雨の夜想曲 (Dm9 - G13 - Cmaj9)">
+            <span class="preset-icon">🌧️</span>
+            <span>雨とピアノ</span>
+          </button>
+          <button class="preset-btn" data-preset="firesideReverie" title="焚火と思索 (Fmaj9 - D7 - Gm9)">
+            <span class="preset-icon">🔥</span>
+            <span>焚火と思索</span>
+          </button>
+          <button class="preset-btn" data-preset="midnightJazz" title="深夜のジャズ喫茶 (Cm9 - Fm9 - Bb13)">
+            <span class="preset-icon">🌙</span>
+            <span>深夜の余韻</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Controls: Tempo, Timer, Mixer Drawer Toggle -->
+      <div class="dock-right">
+        <div class="tempo-control" title="テンポ (BPM)">
+          <span class="mini-label">BPM</span>
+          <input type="range" id="tempoSlider" min="48" max="86" value="62" />
+          <span class="tempo-val" id="tempoVal">62</span>
+        </div>
+
+        <div class="timer-control" title="スリープタイマー">
+          <select id="sleepTimerSelect" aria-label="スリープタイマー">
+            <option value="0">∞ 連続</option>
+            <option value="15">15分</option>
+            <option value="30">30分</option>
+            <option value="60">60分</option>
+          </select>
+          <span class="timer-remaining" id="timerRemaining"></span>
+        </div>
+
+        <button class="icon-btn" id="mixerToggleBtn" aria-expanded="false" aria-controls="mixerPanel" title="音のバランスを調整">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+            <circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/>
+          </svg>
+          <span>バランス</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Expandable Mixer & Environment Panel -->
+    <div class="mixer-panel" id="mixerPanel" hidden>
+      <div class="mixer-grid">
+        <div class="fader-item">
+          <div class="fader-header">
+            <label for="volPiano">🎹 ピアノ (主旋律・和音)</label>
+            <span class="fader-val" id="valPiano">82%</span>
+          </div>
+          <input type="range" id="volPiano" min="0" max="100" value="82" />
+        </div>
+
+        <div class="fader-item">
+          <div class="fader-header">
+            <label for="volBass">🎻 ウッドベース</label>
+            <span class="fader-val" id="valBass">68%</span>
+          </div>
+          <input type="range" id="volBass" min="0" max="100" value="68" />
+        </div>
+
+        <div class="fader-item">
+          <div class="fader-header">
+            <label for="volDrums">🥁 ブラシドラム</label>
+            <span class="fader-val" id="valDrums">52%</span>
+          </div>
+          <input type="range" id="volDrums" min="0" max="100" value="52" />
+        </div>
+
+        <div class="fader-item">
+          <div class="fader-header">
+            <label for="volRain">💧 雨音としずく</label>
+            <span class="fader-val" id="valRain">64%</span>
+          </div>
+          <input type="range" id="volRain" min="0" max="100" value="64" />
+        </div>
+
+        <div class="fader-item">
+          <div class="fader-header">
+            <label for="volFire">🔥 焚火と爆ぜ音</label>
+            <span class="fader-val" id="valFire">56%</span>
+          </div>
+          <input type="range" id="volFire" min="0" max="100" value="56" />
+        </div>
+
+        <div class="fader-item">
+          <div class="fader-header">
+            <label for="volReverb">✨ 部屋の残響 (湿度)</label>
+            <span class="fader-val" id="valReverb">62%</span>
+          </div>
+          <input type="range" id="volReverb" min="0" max="100" value="62" />
+        </div>
+      </div>
+
+      <div class="mixer-footer">
+        <label class="toggle-chip">
+          <input type="checkbox" id="touchNotesToggle" checked />
+          <span>画面タップでピアノ音を響かせる</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="showChordToggle" checked />
+          <span>コード表示</span>
+        </label>
+        <div class="master-mini">
+          <span>全体音量</span>
+          <input type="range" id="volMaster" min="0" max="100" value="80" />
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/music-theory.js"></script>
+  <script src="js/audio-engine.js"></script>
+  <script src="js/visual-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

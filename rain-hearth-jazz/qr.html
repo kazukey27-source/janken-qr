@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRコード — 雨と焚火のコンボジャズ BGM</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --card: rgba(12, 18, 29, 0.86);
+      --border: rgba(255, 240, 220, 0.14);
+      --amber: #e6a868;
+      --text: rgba(244, 239, 230, 0.94);
+      --muted: rgba(196, 204, 218, 0.68);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 100%, rgba(230, 138, 64, 0.18), transparent 55%),
+                  radial-gradient(circle at 50% 0%, rgba(110, 152, 190, 0.14), transparent 50%),
+                  var(--bg);
+      color: var(--text);
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    }
+    .qr-card {
+      max-width: 440px;
+      width: 100%;
+      padding: 32px 28px;
+      border-radius: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .kicker {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+      font-size: 1.35rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 22px;
+    }
+    .qr-frame {
+      display: inline-flex;
+      padding: 16px;
+      background: #fffdf8;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      margin-bottom: 18px;
+    }
+    .qr-frame canvas {
+      display: block;
+      width: 240px;
+      height: 240px;
+    }
+    .url-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 18px;
+    }
+    .url-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.76rem;
+      outline: none;
+      min-width: 0;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(230, 168, 104, 0.45);
+      background: rgba(230, 168, 104, 0.18);
+      color: #fff6e8;
+      font-size: 0.82rem;
+      font-family: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:hover {
+      background: rgba(230, 168, 104, 0.32);
+    }
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+    .btn.secondary:hover {
+      border-color: rgba(230, 168, 104, 0.4);
+    }
+    .note {
+      margin-top: 18px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main class="qr-card">
+    <p class="kicker">SCAN TO LISTEN</p>
+    <h1>雨と焚火のコンボジャズ</h1>
+    <p class="sub">スマートフォンのカメラで下のQRコードを読み取ると、BGMアプリがそのまま開きます。</p>
+
+    <div class="qr-frame" id="qrContainer" aria-label="アプリ起動用QRコード"></div>
+
+    <div class="url-box">
+      <input type="text" id="targetUrl" value="https://kazukey27-source.github.io/janken-qr/rain-hearth-jazz/" aria-label="アプリのURL" />
+      <button class="btn secondary" id="copyBtn" type="button" style="padding: 6px 12px; font-size: 0.75rem;">コピー</button>
+    </div>
+
+    <div class="btn-row">
+      <a class="btn" href="./index.html">アプリを開く</a>
+      <button class="btn secondary" id="downloadBtn" type="button">QR画像を保存 (PNG)</button>
+    </div>
+
+    <p class="note">
+      ※ GitHub Pages の公開直後は反映まで1〜2分かかる場合があります。
+    </p>
+  </main>
+
+  <script src="js/qrcode.js"></script>
+  <script>
+    (function () {
+      const DEFAULT_URL = 'https://kazukey27-source.github.io/janken-qr/rain-hearth-jazz/';
+      const urlInput = document.getElementById('targetUrl');
+      const qrContainer = document.getElementById('qrContainer');
+      const copyBtn = document.getElementById('copyBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+
+      // Use current https URL automatically when hosted online
+      if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost')) {
+        urlInput.value = new URL('./', window.location.href).href;
+      } else {
+        urlInput.value = DEFAULT_URL;
+      }
+
+      let currentCanvas = null;
+
+      function renderQR() {
+        const text = urlInput.value.trim() || DEFAULT_URL;
+        currentCanvas = window.QRCodeGenerator.render(qrContainer, text, {
+          width: 480,
+          height: 480,
+          colorDark: '#101826',
+          colorLight: '#fffdf8',
+          correctLevel: window.QRCodeGenerator.CorrectLevel.M
+        });
+      }
+
+      urlInput.addEventListener('input', renderQR);
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(urlInput.value);
+          copyBtn.textContent = 'コピー済み';
+          setTimeout(() => { copyBtn.textContent = 'コピー'; }, 1600);
+        } catch (_) {
+          urlInput.select();
+          document.execCommand('copy');
+        }
+      });
+
+      downloadBtn.addEventListener('click', () => {
+        if (!currentCanvas) return;
+        const a = document.createElement('a');
+        a.download = 'rain-hearth-jazz-qr.png';
+        a.href = currentCanvas.toDataURL('image/png');
+        a.click();
+      });
+
+      renderQR();
+    })();
+  </script>
+</body>
+</html>
